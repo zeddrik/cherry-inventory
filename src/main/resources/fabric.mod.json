@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "particulas-inventario",
+  "version": "1.0.0",
+  "name": "Partículas al cerrar el inventario",
+  "environment": "client",
+  "entrypoints": { "client": ["com.ejemplo.particulas.ParticulasInventario"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
