@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Random;
 
 public class Animacion {
+    static final String[] FORMAS = {"Explosión", "Círculo", "Remolino", "Lluvia", "Corazón", "Estrella"};
+
     record Objeto(ItemStack stack, int x, int y) {}
     private record Hoja(float angulo, float fuerza, int cuadro) {}
 
