@@ -24,7 +24,7 @@ public class ParticulasInventario implements ClientModInitializer {
     private static double[] ultimaPose = new double[5];
 
     private static boolean estaAfk(Minecraft client) {
-        return config.lluviaAfk && client.player != null
+        return config.activo && config.climaAfk != 3 && client.player != null
                 && System.currentTimeMillis() - ultimaActividad > config.afkSegundos * 1000L;
     }
 
@@ -52,9 +52,9 @@ public class ParticulasInventario implements ClientModInitializer {
                 (graphics, delta) -> {
                     Minecraft client = Minecraft.getInstance();
                     if (client.gui.screen() == null && estaAfk(client)) {
-                        Animacion.lluviaAmbiente(graphics);
+                        Animacion.ambiente(graphics, config.climaAfk, config.hojasAfk);
                     }
-                    Animacion.dibujar(graphics);
+                    if (config.activo) Animacion.dibujar(graphics);
                 });
 
         KeyMapping abrir = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -70,17 +70,18 @@ public class ParticulasInventario implements ClientModInitializer {
             Animacion.detener();
             if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
                 ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> {
-                    boolean enMenu = s instanceof TitleScreen && config.lluviaMenu;
-                    boolean enPausa = s instanceof PauseScreen && estaAfk(client);
-                    if (enMenu || enPausa) {
-                        Animacion.lluviaAmbiente(graphics);
+                    if (!config.activo) return;
+                    if (s instanceof TitleScreen) {
+                        Animacion.ambiente(graphics, config.climaMenu, config.hojasMenu);
+                    } else if (estaAfk(client)) {
+                        Animacion.ambiente(graphics, config.climaAfk, config.hojasAfk);
                     }
                 });
             }
             if (!(screen instanceof AbstractContainerScreen<?> contenedor)) return;
 
             ScreenEvents.remove(screen).register(cerrada -> {
-                if (client.player == null) return;
+                if (client.player == null || !config.activo) return;
                 boolean esInventario = contenedor instanceof InventoryScreen;
                 // En creativo, la pantalla de supervivencia se reemplaza sola al abrirse
                 if (esInventario && client.player.hasInfiniteMaterials()) return;

@@ -10,18 +10,23 @@ public class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path RUTA = FabricLoader.getInstance().getConfigDir().resolve("particulas-inventario.json");
 
-    public int tipo = 0;
-    public int cantidad = 40;
-    public int desvanecido = 1;
+    public boolean activo = true;
+    public boolean sonido = true;
     public int opacidad = 100;
-    public boolean lluviaMenu = true;
-    public boolean lluviaAfk = true;
-    public int afkSegundos = 60;
-    public int encogerMs = 200;
+
+    public int tipo = 0;
+    public int forma = 0;
+    public int cantidad = 40;
     public int dispersion = 100;
     public int tamano = 10;
-    public int forma = 0;
-    public boolean sonido = true;
+    public int desvanecido = 1;
+    public int encogerMs = 200;
+
+    public int climaMenu = 0;
+    public int hojasMenu = 0;
+    public int climaAfk = 0;
+    public int hojasAfk = 0;
+    public int afkSegundos = 60;
 
     static Config cargar() {
         try {
