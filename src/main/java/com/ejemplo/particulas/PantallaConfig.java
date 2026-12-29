@@ -65,7 +65,7 @@ public class PantallaConfig extends Screen {
             if (categoria == 0) config().inventario = fabrica.inventario;
             else if (categoria == 1) {
                 config().menu = fabrica.menu;
-                config().mostrarEnPausa = fabrica.mostrarEnPausa;
+                config().verEnPausa = fabrica.verEnPausa;
             } else {
                 config().afk = fabrica.afk;
                 config().afkSegundos = fabrica.afkSegundos;
@@ -143,6 +143,13 @@ public class PantallaConfig extends Screen {
         Config.Ambiental c = ambiental();
         Config fabrica = new Config();
         Config.Ambiental d = categoria == 1 ? fabrica.menu : fabrica.afk;
+        String[] climas = {"Hojas", "Nieve", "Lluvia", "Nada"};
+        opcion("Se muestra: " + nombre(climas, c.clima), "Solo se ve un efecto a la vez.",
+                () -> {
+                    c.clima = (c.clima + 1) % 4;
+                    Config.Efecto elegido = c.clima == 0 ? c.hojas : c.clima == 1 ? c.nieve : c.lluvia;
+                    if (elegido.opacidad == 0) elegido.opacidad = 75;
+                }, () -> c.clima = 0);
         if (seccion == 0) {
             opcion("Tipo de hoja: " + nombre(Hojas.NOMBRES, c.tipo), "Qué hojas caen.",
                     () -> c.tipo = (c.tipo + 1) % Hojas.NOMBRES.length, () -> c.tipo = d.tipo);
@@ -150,7 +157,7 @@ public class PantallaConfig extends Screen {
         } else if (seccion == 1) {
             efecto(c.lluvia, d.lluvia, 400, 3, 24);
         } else if (seccion == 2) {
-            efecto(c.nieve, d.nieve, 300, 1, 6);
+            efecto(c.nieve, d.nieve, 300, 4, 16);
         } else {
             barra("Radio del viento", "Zona alrededor del cursor que empuja las hojas.", 2, 10,
                     c.radioViento, d.radioViento, v -> c.radioViento = v);
@@ -159,10 +166,10 @@ public class PantallaConfig extends Screen {
             barra("Opacidad mínima", "Valores de opacidad menores se suben hasta este.", 1, 40,
                     c.opacidadMinima, d.opacidadMinima, v -> c.opacidadMinima = v);
             if (categoria == 1) {
-                opcion("Mostrar en pausa: " + siNo(config().mostrarEnPausa),
+                opcion("Mostrar en pausa: " + siNo(config().verEnPausa),
                         "Usa estos efectos también en el menú de pausa.",
-                        () -> config().mostrarEnPausa = !config().mostrarEnPausa,
-                        () -> config().mostrarEnPausa = true);
+                        () -> config().verEnPausa = !config().verEnPausa,
+                        () -> config().verEnPausa = false);
             } else {
                 opcion("Efectos AFK: " + siNo(config().lluviaAfkActiva), "Activa o apaga el modo AFK.",
                         () -> config().lluviaAfkActiva = !config().lluviaAfkActiva,

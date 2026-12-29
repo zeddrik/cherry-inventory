@@ -28,10 +28,11 @@ public class Config {
     }
 
     public static class Ambiental {
+        public int clima = 0; // 0 hojas, 1 nieve, 2 lluvia, 3 nada
         public int tipo = 0;
         public Efecto hojas;
-        public Efecto lluvia = new Efecto(120, 10, 20, 0);
-        public Efecto nieve = new Efecto(80, 2, 40, 0);
+        public Efecto lluvia = new Efecto(120, 10, 20, 75);
+        public Efecto nieve = new Efecto(80, 8, 40, 75);
         public int radioViento = 5, opacidadMinima = 15, volumen = 30;
 
         Ambiental(int opacidadHojas) {
@@ -43,7 +44,7 @@ public class Config {
     public Inventario inventario = new Inventario();
     public Ambiental menu = new Ambiental(75);
     public Ambiental afk = new Ambiental(75);
-    public boolean mostrarEnPausa = true;
+    public boolean verEnPausa = false;
     public boolean lluviaAfkActiva = true;
     public int afkSegundos = 60;
 

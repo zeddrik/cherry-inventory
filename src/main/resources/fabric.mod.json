@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "particulas-inventario",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "Cherry Inventory",
   "description": "Cerrá el inventario y despedilo con un puff de pétalos de cerezo.",
   "icon": "assets/particulas-inventario/icon.png",

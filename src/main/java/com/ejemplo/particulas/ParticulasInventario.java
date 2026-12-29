@@ -76,7 +76,7 @@ public class ParticulasInventario implements ClientModInitializer {
                         fondoMenu.dibujar(graphics, config.menu, mouseX, mouseY);
                     } else if (estaAfk(client)) {
                         fondoAfk.dibujar(graphics, config.afk, mouseX, mouseY);
-                    } else if (config.mostrarEnPausa) {
+                    } else if (config.verEnPausa) {
                         fondoMenu.dibujar(graphics, config.menu, mouseX, mouseY);
                     }
                 });
@@ -92,7 +92,7 @@ public class ParticulasInventario implements ClientModInitializer {
 
                 List<Animacion.Objeto> objetos = new ArrayList<>();
                 for (Slot slot : contenedor.getMenu().slots) {
-                    if (slot.isActive()) {
+                    if (slot.isActive() && slot.x >= 0 && slot.y >= 0 && slot.x < 320 && slot.y < 260) {
                         objetos.add(new Animacion.Objeto(slot.getItem().copy(), slot.x, slot.y));
                     }
                 }

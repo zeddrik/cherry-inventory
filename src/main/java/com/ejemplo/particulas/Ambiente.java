@@ -1,6 +1,8 @@
 package com.ejemplo.particulas;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -41,9 +43,9 @@ public class Ambiente {
 
         int ancho = graphics.guiWidth();
         int alto = graphics.guiHeight();
-        float alfaHojas = Config.alfa(c.hojas.opacidad, c.opacidadMinima);
-        float alfaLluvia = Config.alfa(c.lluvia.opacidad, c.opacidadMinima);
-        float alfaNieve = Config.alfa(c.nieve.opacidad, c.opacidadMinima);
+        float alfaHojas = c.clima == 0 ? Config.alfa(c.hojas.opacidad, c.opacidadMinima) : 0;
+        float alfaLluvia = c.clima == 2 ? Config.alfa(c.lluvia.opacidad, c.opacidadMinima) : 0;
+        float alfaNieve = c.clima == 1 ? Config.alfa(c.nieve.opacidad, c.opacidadMinima) : 0;
 
         if (alfaLluvia > 0) {
             ajustar(lluvia, c.lluvia.cantidad, ancho, alto);
@@ -58,13 +60,17 @@ public class Ambiente {
 
         if (alfaNieve > 0) {
             ajustar(nieve, c.nieve.cantidad, ancho, alto);
-            int color = ((int) (255 * alfaNieve) << 24) | 0xFFFFFF;
+            // Copos de Minecraft: las mismas texturas de la partícula de nieve
+            int color = ((int) (255 * alfaNieve) << 24) | 0xECF4FF;
+            int lado = Math.max(4, c.nieve.tamano);
             for (Particula p : nieve) {
                 p.y += (15 + p.ritmo * 25) * dt;
                 p.x += (float) Math.sin(reloj * (0.5f + p.ritmo) + p.fase) * c.nieve.dispersion * 0.5f * dt;
-                envolver(p, ancho, alto, c.nieve.tamano);
-                graphics.fill((int) p.x, (int) p.y, (int) p.x + c.nieve.tamano,
-                        (int) p.y + c.nieve.tamano, color);
+                envolver(p, ancho, alto, lado);
+                int cuadro = (int) (reloj * 2 + p.fase) % 8;
+                Identifier copo = Identifier.withDefaultNamespace("textures/particle/generic_" + cuadro + ".png");
+                graphics.blit(RenderPipelines.GUI_TEXTURED, copo, (int) p.x, (int) p.y, 0, 0,
+                        lado, lado, lado, lado, color);
             }
         }
 

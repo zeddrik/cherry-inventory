@@ -64,9 +64,9 @@ public class Animacion {
                 fondo.dibujar(graphics);
             } else {
                 graphics.pose().translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
-                graphics.fill(minX - 8, minY - 18, maxX + 8, maxY + 8, 0xFFC6C6C6);
+                graphics.fill(minX - 8, minY - 18, maxX + 8, maxY + 8, 0xC0303030);
                 for (Objeto o : objetos) {
-                    graphics.fill(o.x() - 1, o.y() - 1, o.x() + 17, o.y() + 17, 0xFF8B8B8B);
+                    graphics.fill(o.x() - 1, o.y() - 1, o.x() + 17, o.y() + 17, 0xC0606060);
                 }
             }
             for (Objeto o : objetos) {
