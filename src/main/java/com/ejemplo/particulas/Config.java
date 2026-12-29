@@ -8,31 +8,55 @@ import java.nio.file.Path;
 
 public class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path RUTA = FabricLoader.getInstance().getConfigDir().resolve("particulas-inventario.json");
+    private static final Path RUTA = FabricLoader.getInstance().getConfigDir().resolve("particulas-inventario-v2.json");
+
+    public static class Efecto {
+        public int cantidad, tamano, dispersion, opacidad;
+
+        Efecto(int cantidad, int tamano, int dispersion, int opacidad) {
+            this.cantidad = cantidad;
+            this.tamano = tamano;
+            this.dispersion = dispersion;
+            this.opacidad = opacidad;
+        }
+    }
+
+    public static class Inventario {
+        public int tipo = 0, forma = 0, cantidad = 40, dispersion = 100, tamano = 10;
+        public int desvanecido = 800, encogimiento = 200;
+        public int opacidad = 100, opacidadMinima = 15, volumen = 80;
+    }
+
+    public static class Ambiental {
+        public int tipo = 0;
+        public Efecto hojas;
+        public Efecto lluvia = new Efecto(120, 10, 20, 0);
+        public Efecto nieve = new Efecto(80, 2, 40, 0);
+        public int radioViento = 5, opacidadMinima = 15, volumen = 30;
+
+        Ambiental(int opacidadHojas) {
+            hojas = new Efecto(60, 10, 50, opacidadHojas);
+        }
+    }
 
     public boolean activo = true;
-    public boolean sonido = true;
-    public int opacidad = 100;
-
-    public int tipo = 0;
-    public int forma = 0;
-    public int cantidad = 40;
-    public int dispersion = 100;
-    public int tamano = 10;
-    public int desvanecido = 1;
-    public int encogerMs = 200;
-
-    public int climaMenu = 0;
-    public int hojasMenu = 0;
-    public int climaAfk = 0;
-    public int hojasAfk = 0;
+    public Inventario inventario = new Inventario();
+    public Ambiental menu = new Ambiental(75);
+    public Ambiental afk = new Ambiental(75);
+    public boolean mostrarEnPausa = true;
+    public boolean lluviaAfkActiva = true;
     public int afkSegundos = 60;
+
+    /** 0 apaga el efecto; los valores bajos se suben hasta la opacidad mínima. */
+    static float alfa(int opacidad, int minima) {
+        return opacidad <= 0 ? 0f : Math.max(opacidad, minima) / 100f;
+    }
 
     static Config cargar() {
         try {
             if (Files.exists(RUTA)) {
                 Config c = GSON.fromJson(Files.readString(RUTA), Config.class);
-                if (c != null) return c;
+                if (c != null && c.inventario != null && c.menu != null && c.afk != null) return c;
             }
         } catch (Exception e) {
             System.err.println("No se pudo leer la configuración: " + e.getMessage());

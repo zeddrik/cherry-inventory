@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "particulas-inventario",
-  "version": "1.5.0",
-  "name": "Partículas al cerrar el inventario",
+  "version": "2.1.0",
+  "name": "Cherry Inventory",
+  "description": "Cerrá el inventario y despedilo con un puff de pétalos de cerezo.",
+  "icon": "assets/particulas-inventario/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["com.ejemplo.particulas.ParticulasInventario"] },
+  "entrypoints": { "client": ["com.ejemplo.particulas.ParticulasInventario"], "modmenu": ["com.ejemplo.particulas.IntegracionModMenu"] },
+  "suggests": { "modmenu": "*" },
   "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }

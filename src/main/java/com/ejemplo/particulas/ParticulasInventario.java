@@ -20,11 +20,13 @@ import java.util.List;
 
 public class ParticulasInventario implements ClientModInitializer {
     static Config config;
+    private static final Ambiente fondoMenu = new Ambiente();
+    private static final Ambiente fondoAfk = new Ambiente();
     private static long ultimaActividad = System.currentTimeMillis();
     private static double[] ultimaPose = new double[5];
 
     private static boolean estaAfk(Minecraft client) {
-        return config.activo && config.climaAfk != 3 && client.player != null
+        return config.activo && config.lluviaAfkActiva && client.player != null
                 && System.currentTimeMillis() - ultimaActividad > config.afkSegundos * 1000L;
     }
 
@@ -51,34 +53,36 @@ public class ParticulasInventario implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("particulas-inventario", "animacion"),
                 (graphics, delta) -> {
                     Minecraft client = Minecraft.getInstance();
-                    if (client.gui.screen() == null && estaAfk(client)) {
-                        Animacion.ambiente(graphics, config.climaAfk, config.hojasAfk);
-                    }
-                    if (config.activo) Animacion.dibujar(graphics);
+                    if (!config.activo || client.gui.screen() != null) return;
+                    if (estaAfk(client)) fondoAfk.dibujar(graphics, config.afk, -1, -1);
+                    Animacion.dibujar(graphics);
                 });
 
         KeyMapping abrir = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.particulas-inventario.menu", InputConstants.KEY_U, KeyMapping.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             revisarActividad(client);
+            Hojas.revisarBioma(client);
             while (abrir.consumeClick()) {
-                client.gui.setScreen(new PantallaConfig());
+                client.gui.setScreen(new PantallaConfig(null));
             }
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, ancho, alto) -> {
-            Animacion.detener();
             if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
                 ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> {
                     if (!config.activo) return;
                     if (s instanceof TitleScreen) {
-                        Animacion.ambiente(graphics, config.climaMenu, config.hojasMenu);
+                        fondoMenu.dibujar(graphics, config.menu, mouseX, mouseY);
                     } else if (estaAfk(client)) {
-                        Animacion.ambiente(graphics, config.climaAfk, config.hojasAfk);
+                        fondoAfk.dibujar(graphics, config.afk, mouseX, mouseY);
+                    } else if (config.mostrarEnPausa) {
+                        fondoMenu.dibujar(graphics, config.menu, mouseX, mouseY);
                     }
                 });
             }
             if (!(screen instanceof AbstractContainerScreen<?> contenedor)) return;
+            Animacion.detener();
 
             ScreenEvents.remove(screen).register(cerrada -> {
                 if (client.player == null || !config.activo) return;
@@ -92,7 +96,8 @@ public class ParticulasInventario implements ClientModInitializer {
                         objetos.add(new Animacion.Objeto(slot.getItem().copy(), slot.x, slot.y));
                     }
                 }
-                Animacion.iniciar(esInventario, objetos);
+                Animacion.iniciar(Fondo.de(cerrada, contenedor.getMenu().slots.size()), objetos);
+                if (Config.alfa(config.inventario.opacidad, 1) > 0) Hojas.sonar(config.inventario.volumen);
             });
         });
     }

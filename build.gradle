@@ -2,13 +2,18 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
 }
 
-version = '1.5.0'
+version = '2.1.0'
 group = 'com.ejemplo'
+
+repositories {
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
 
 dependencies {
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.3'
+    compileOnly('com.terraformersmc:modmenu:21.0.3') { transitive = false }
 }
 
 tasks.withType(JavaCompile).configureEach {

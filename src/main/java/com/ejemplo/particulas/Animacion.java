@@ -1,56 +1,34 @@
 package com.ejemplo.particulas;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 public class Animacion {
-    static final String[] NOMBRES = {"Cerezo", "Roble pálido", "Álamo amarillo", "Álamo naranja",
-            "Álamo rojo", "Hojas verdes", "Hojas de otoño", "Mezcla"};
-    private static final String[] TEXTURAS =
-            {"cherry_", "pale_oak_", "yellow_poplar_", "orange_poplar_", "red_poplar_", "leaf_", "leaf_"};
-    private static final int[] CUADROS = {12, 12, 4, 4, 4, 12, 12};
-    private static final int[] PRIMERO = {0, 0, 1, 1, 1, 0, 0};
-    private static final int[] COLORES = {0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x59AE30, 0xE0802A};
-    static final String[] CLIMAS = {"Hojas", "Nieve", "Lluvia", "Nada"};
-    private static final Identifier INVENTARIO =
-            Identifier.withDefaultNamespace("textures/gui/container/inventory.png");
-
-    static final String[] FORMAS = {"Explosión", "Círculo", "Remolino", "Lluvia", "Corazón", "Estrella"};
-
-    static final String[] DESVANECIDOS = {"Rápido", "Medio", "Lento"};
-    private static final int[] DURACIONES = {500, 800, 1500};
-    private static final float[] INICIO_DESVANECIDO = {0.1f, 0.33f, 0.5f};
-
     record Objeto(ItemStack stack, int x, int y) {}
     private record Hoja(float angulo, float fuerza, int cuadro) {}
 
     private static final List<Objeto> objetos = new ArrayList<>();
     private static final List<Hoja> hojas = new ArrayList<>();
     private static long inicio = -1;
-    private static boolean supervivencia;
+    private static Fondo fondo;
 
-    static void iniciar(boolean esSupervivencia, List<Objeto> contenido) {
+    static void iniciar(Fondo nuevoFondo, List<Objeto> contenido) {
+        if (Config.alfa(ParticulasInventario.config.inventario.opacidad, 1) == 0) {
+            detener();
+            return;
+        }
         Random azar = new Random();
-        supervivencia = esSupervivencia;
+        fondo = nuevoFondo;
         objetos.clear();
         objetos.addAll(contenido);
         hojas.clear();
-        for (int i = 0; i < ParticulasInventario.config.cantidad * 3; i++) {
+        for (int i = 0; i < ParticulasInventario.config.inventario.cantidad * 3; i++) {
             hojas.add(new Hoja(azar.nextFloat() * 6.283f, 0.2f + azar.nextFloat() * 0.8f, azar.nextInt(12)));
         }
         inicio = System.nanoTime();
-        if (ParticulasInventario.config.sonido) {
-            Minecraft.getInstance().getSoundManager().play(
-                    SimpleSoundInstance.forUI(SoundEvents.CHERRY_LEAVES_BREAK, 0.9f + azar.nextFloat() * 0.2f, 1.0f));
-        }
     }
 
     static void detener() {
@@ -59,13 +37,13 @@ public class Animacion {
 
     static void dibujar(GuiGraphicsExtractor graphics) {
         if (inicio < 0) return;
-        Config c = ParticulasInventario.config;
+        Config.Inventario c = ParticulasInventario.config.inventario;
         float ms = (System.nanoTime() - inicio) / 1_000_000f;
         int cx = graphics.guiWidth() / 2;
         int cy = graphics.guiHeight() / 2;
 
-        if (ms < c.encogerMs) {
-            float t = ms / c.encogerMs;
+        if (ms < c.encogimiento) {
+            float t = ms / c.encogimiento;
             float escala = 1f - t * t;
             // Tamaño del panel según las casillas de la pantalla que se cerró
             int minX = 0, minY = 0, maxX = 160, maxY = 140;
@@ -79,9 +57,9 @@ public class Animacion {
             graphics.pose().pushMatrix();
             graphics.pose().translate(cx, cy);
             graphics.pose().scale(escala, escala);
-            if (supervivencia) {
-                graphics.pose().translate(-88, -83);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTARIO, 0, 0, 0, 0, 176, 166, 256, 256);
+            if (fondo != null) {
+                graphics.pose().translate(-88, -fondo.alto() / 2);
+                fondo.dibujar(graphics);
             } else {
                 graphics.pose().translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
                 graphics.fill(minX - 8, minY - 18, maxX + 8, maxY + 8, 0xFFC6C6C6);
@@ -98,18 +76,16 @@ public class Animacion {
 
         boolean lluvia = Math.floorMod(c.forma, FORMAS.length) == 3;
         // La lluvia cruza toda la pantalla, así que dura el doble
-        int nivel = Math.floorMod(c.desvanecido, DESVANECIDOS.length);
-        float t = (ms - c.encogerMs) / (DURACIONES[nivel] * (lluvia ? 2f : 1f));
+                float t = (ms - c.encogimiento) / (c.desvanecido * (lluvia ? 2f : 1f));
         if (t >= 1f) {
             detener();
             return;
         }
 
-        int tipo = Math.floorMod(c.tipo, NOMBRES.length);
         float avance = 1f - (1f - t) * (1f - t) * (1f - t);
-        float visible = Math.min(1f, (1f - t) / (1f - INICIO_DESVANECIDO[nivel]));
-        // La lluvia es un velo: siempre semitransparente
-        int alfa = (int) (255 * visible * c.opacidad / 100f * (lluvia ? 0.6f : 1f));
+        float visible = Math.min(1f, (1f - t) / 0.65f);
+        float alfa = visible * Config.alfa(c.opacidad, c.opacidadMinima) * (lluvia ? 0.6f : 1f);
+        if (alfa <= 0) return;
 
         int forma = Math.floorMod(c.forma, FORMAS.length);
         int total = lluvia ? hojas.size() : Math.min(c.cantidad, hojas.size());
@@ -163,74 +139,13 @@ public class Animacion {
             }
             int x = (int) (cx + px) - c.tamano / 2;
             int y = (int) (cy + py) - c.tamano / 2;
-            int clase = tipo == TEXTURAS.length ? i % TEXTURAS.length : tipo; // Mezcla
-            Identifier textura = textura(clase, h.cuadro() + (int) (t * 8));
-            int tinte = (alfa << 24) | COLORES[clase];
+            float brillo = alfa;
             if (lluvia) {
                 // Cada hoja se apaga al acercarse a la mitad
                 double caida = t * 1.8 - (h.fuerza() - 0.2);
-                int a = (int) (alfa * Math.min(1.0, (1 - caida) * 2.5));
-                tinte = (a << 24) | COLORES[clase];
+                brillo *= (float) Math.min(1.0, (1 - caida) * 2.5);
             }
-            graphics.blit(RenderPipelines.GUI_TEXTURED, textura, x, y, 0, 0,
-                    c.tamano, c.tamano, c.tamano, c.tamano, tinte);
-        }
-    }
-
-    private static Identifier textura(int clase, int cuadro) {
-        String nombre = TEXTURAS[clase] + (PRIMERO[clase] + cuadro % CUADROS[clase]);
-        return Identifier.withDefaultNamespace("textures/particle/" + nombre + ".png");
-    }
-
-    /** Clima a pantalla completa, para el menú principal y el modo AFK. */
-    static void ambiente(GuiGraphicsExtractor graphics, int clima, int hojasElegidas) {
-        Config c = ParticulasInventario.config;
-        double segundos = System.nanoTime() / 1e9;
-        int ancho = graphics.guiWidth();
-        int alto = graphics.guiHeight();
-
-        switch (Math.floorMod(clima, CLIMAS.length)) {
-            case 0 -> hojasCayendo(graphics, hojasElegidas, segundos);
-            case 1 -> franjas(graphics, "snow", segundos * 30, Math.sin(segundos * 0.7) * 12, 0.9f);
-            case 2 -> franjas(graphics, "rain", segundos * 300, 0, 0.6f);
-            default -> { }
-        }
-    }
-
-    private static void hojasCayendo(GuiGraphicsExtractor graphics, int elegidas, double segundos) {
-        Config c = ParticulasInventario.config;
-        int tipo = Math.floorMod(elegidas, NOMBRES.length);
-        int alfa = (int) (255 * 0.75f * c.opacidad / 100f);
-        int ancho = graphics.guiWidth();
-        int alto = graphics.guiHeight();
-
-        for (int i = 0; i < 70; i++) {
-            int clase = tipo == TEXTURAS.length ? i % TEXTURAS.length : tipo;
-            double velocidad = 0.07 + (i * 0.3819) % 1.0 * 0.11;
-            double caida = (segundos * velocidad + i * 0.7548776662) % 1.0;
-            // La mitad deriva a la derecha y la otra a la izquierda, para que se crucen
-            double deriva = (i % 2 == 0 ? 1 : -1) * segundos * (8 + i % 11 * 3);
-            double vaiven = Math.sin(segundos * (0.8 + i % 5 * 0.3) + i) * (8 + i % 7 * 4);
-            double px = (i * 0.6180339887) % 1.0 * ancho + deriva + vaiven;
-            px = ((px % ancho) + ancho) % ancho;
-            int y = (int) (caida * (alto + c.tamano * 2)) - c.tamano;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, textura(clase, i + (int) (segundos * (4 + i % 4))),
-                    (int) px, y, 0, 0, c.tamano, c.tamano, c.tamano, c.tamano, (alfa << 24) | COLORES[clase]);
-        }
-    }
-
-    /** Nieve y lluvia usando las texturas del juego, repetidas en mosaico. */
-    private static void franjas(GuiGraphicsExtractor graphics, String nombre, double caida,
-                                double costado, float fuerza) {
-        Identifier textura = Identifier.withDefaultNamespace("textures/environment/" + nombre + ".png");
-        int color = ((int) (255 * fuerza * ParticulasInventario.config.opacidad / 100f) << 24) | 0xFFFFFF;
-
-        for (int x = -64, columna = 0; x < graphics.guiWidth() + 64; x += 64, columna++) {
-            int desfase = (int) ((caida + columna * 97) % 256);
-            for (int y = desfase - 256; y < graphics.guiHeight(); y += 256) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, textura, x + (int) costado, y, 0, 0,
-                        64, 256, 64, 256, color);
-            }
+            Hojas.dibujar(graphics, c.tipo, i, h.cuadro() + (int) (t * 8), x, y, c.tamano, brillo);
         }
     }
 }
